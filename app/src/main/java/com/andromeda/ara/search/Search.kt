@@ -32,6 +32,7 @@ import com.andromeda.ara.client.search.Actions
 import com.andromeda.ara.client.search.SearchAra
 import com.andromeda.ara.client.util.ServerUrl
 import com.andromeda.ara.models.SkillsFromDB
+import com.andromeda.ara.util.LocalLlmInference
 import com.andromeda.ara.models.TabModel
 import com.andromeda.ara.skills.Parse
 import com.andromeda.ara.skills.RunActions
@@ -71,19 +72,30 @@ fun main(mainval: String, act: Activity, searchFunctions: SearchFunctions, tts: 
                                 Locale.getDefault().country,
                                 actions
                             )
-                        act.runOnUiThread {
-				tts?.start(act, feedData.voice)
-                            val elements = TabModel("ara", ServerUrl.getStandardSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
-                            val web = TabModel("web", ServerUrl.getWebSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
-                            val image = TabModel("images", ServerUrl.getImageSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
-                            val news = TabModel("news", ServerUrl.getNewsSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
-                            val video = TabModel("video", ServerUrl.getVideoSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
-                            val data = arrayListOf(elements, web, image, news,video)
-                            searchFunctions.addTabData(data)
-
+                        if (feedData.feed.isEmpty()) {
+                            val localLlmInference = LocalLlmInference(act)
+                            val response = localLlmInference.generateResponse(mainval)
+                            val newFeedData = FeedModel("Ara", response, "", "", "", false)
+                            val feedModels = ArrayList<FeedModel>()
+                            feedModels.add(newFeedData)
+                            act.runOnUiThread {
+                                tts?.start(act, response)
+                                setFeedData.setData(com.andromeda.ara.client.models.Feed(feedModels, response))
+                            }
+                        } else {
+                            act.runOnUiThread {
+                                tts?.start(act, feedData.voice)
+                                val elements = TabModel("ara", ServerUrl.getStandardSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
+                                val web = TabModel("web", ServerUrl.getWebSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
+                                val image = TabModel("images", ServerUrl.getImageSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
+                                val news = TabModel("news", ServerUrl.getNewsSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
+                                val video = TabModel("video", ServerUrl.getVideoSearch(mainval, log.toString(), lat.toString(), Locale.getDefault().country))
+                                val data = arrayListOf(elements, web, image, news,video)
+                                searchFunctions.addTabData(data)
+                            }
+                            println(feedData.feed)
+                            setFeedData.setData(feedData)
                         }
-			println(feedData.feed)
-			setFeedData.setData(feedData)
                     }
 
 

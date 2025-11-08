@@ -34,6 +34,7 @@ import android.util.DisplayMetrics;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -77,6 +78,7 @@ import com.andromeda.ara.util.RecyclerTouchListener;
 import com.andromeda.ara.util.SetFeedData;
 import com.andromeda.ara.util.TabAdapter;
 import com.andromeda.ara.util.TagManager;
+import com.andromeda.ara.util.ModelDownloader;
 import com.andromeda.ara.voice.VoiceMain;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.mikepenz.materialdrawer.widget.MaterialDrawerSliderView;
@@ -94,7 +96,7 @@ import java.util.Objects;
 import pub.devrel.easypermissions.EasyPermissions;
 
 
-public class MainActivity extends AppCompatActivity implements SearchFunctions, Actions, SetFeedData, GetNewInputs {
+public class MainActivity extends AppCompatActivity implements SearchFunctions, Actions, SetFeedData, GetNewInputs, ModelDownloader.DownloadListener {
     /**
      * these have to do with permissions
      **/
@@ -122,6 +124,15 @@ public class MainActivity extends AppCompatActivity implements SearchFunctions, 
         permissions();
         act = this;
         System.out.println("done part 1");
+        ProgressBar progressBar = findViewById(R.id.model_download_progress_bar);
+        if (ModelDownloader.Companion.isModelDownloaded(this)) {
+            initialize();
+        } else {
+            new ModelDownloader(this, this, progressBar, this).execute();
+        }
+    }
+
+    private void initialize() {
         new CacheData().main(this);
         new GetSettings().starUp(this);
         final TagManager main53 = new TagManager(this);
@@ -192,7 +203,18 @@ public class MainActivity extends AppCompatActivity implements SearchFunctions, 
 	new News().feed(this);
         FloatingActionButton fab = findViewById(R.id.fab);
         fab.setOnClickListener(view -> launchVoice());
+    }
 
+    @Override
+    public void onDownloadCompleted() {
+        initialize();
+    }
+
+    @Override
+    public void onDownloadFailed() {
+        // Handle download failure, e.g., show an error message and close the app
+        Toast.makeText(this, "Failed to download AI model. The app will now close.", Toast.LENGTH_LONG).show();
+        finish();
     }
 
     private void launchVoice() {
