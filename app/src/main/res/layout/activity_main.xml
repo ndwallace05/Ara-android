@@ -28,6 +28,14 @@
     <include layout="@layout/content_main"
          />
 
+    <ProgressBar
+        android:id="@+id/model_download_progress_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:visibility="gone" />
+
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fab"
